@@ -47,16 +47,16 @@ export const Header: React.FC<HeaderProps> = ({
         >
           <img
             alt="Logo Lic. Romina Mayor"
-            className="h-9 w-9 object-contain transition-transform group-hover:scale-105"
+            className="h-9 w-9 object-contain transition-transform group-hover:scale-105 max-[359px]:hidden"
             src="/logo.png"
             width={36}
             height={36}
           />
           <div className="flex flex-col">
-            <span className="font-serif text-base sm:text-lg text-[#3f2a55] tracking-tight font-bold whitespace-nowrap">
+            <span className="font-serif text-base max-[359px]:text-[13px] sm:text-lg text-[#3f2a55] tracking-tight font-bold whitespace-nowrap">
               Lic. Romina Natalia Mayor
             </span>
-            <span className="text-[11px] text-[#4a454d] tracking-wider uppercase font-medium">
+            <span className="text-[11px] max-[359px]:text-[9px] text-[#4a454d] tracking-wider uppercase font-medium">
               Psicóloga UBA • M.N. 62.507
             </span>
           </div>
@@ -66,7 +66,7 @@ export const Header: React.FC<HeaderProps> = ({
         <nav className="hidden xl:flex items-center gap-1">
           {navLinks.map((link) => {
             const isActive = link.active;
-            const cls = `px-3.5 py-2 text-xs font-semibold rounded-full transition-all whitespace-nowrap ${
+            const cls = `px-2 2xl:px-3.5 py-2 text-xs font-semibold rounded-full transition-all whitespace-nowrap ${link.id === 'inicio' ? 'max-2xl:hidden ' : ''}${
               isActive
                 ? 'bg-[#ebe6f5] text-[#3f2a55] font-bold shadow-xs'
                 : 'text-[#4a454d] hover:text-[#1b1b1f] hover:bg-[#efedf2]'
@@ -90,13 +90,13 @@ export const Header: React.FC<HeaderProps> = ({
             onClick={onOpenBooking}
             className="inline-flex items-center justify-center px-3 sm:px-5 py-2 sm:py-2.5 rounded-full bg-[#3f2a55] text-white font-semibold text-xs sm:text-sm shadow-[0_4px_16px_rgba(63,42,85,0.18)] hover:bg-[#3E2E4F] transition-all duration-300 whitespace-nowrap"
           >
-            <span className="sm:hidden">Agendar</span>
-            <span className="hidden sm:inline">Agendar Consulta</span>
+            <span className="sm:hidden xl:inline 2xl:hidden">Agendar</span>
+            <span className="hidden sm:inline xl:hidden 2xl:inline">Agendar Consulta</span>
           </button>
 
           <img
             alt="Lic. Romina Natalia Mayor"
-            className="hidden sm:block w-8 h-8 rounded-full object-cover object-top shadow-sm ring-1 ring-[#ebe6f5] shrink-0"
+            className="hidden sm:block xl:hidden 2xl:block w-8 h-8 rounded-full object-cover object-top shadow-sm ring-1 ring-[#ebe6f5] shrink-0"
             src="/img/romina-mayor-psicologa.jpg"
           />
 
