@@ -1,27 +1,34 @@
 import React, { useState } from 'react';
 import { Menu, X } from 'lucide-react';
+import { Link } from '../lib/router';
+import { MATERNITY_BASE } from '../content/maternity';
+import { PUBLISHED_ARTICLES } from '../content/articles';
 
 interface HeaderProps {
+  path: string;
   activeSection: string;
   onNavigate: (id: string) => void;
   onOpenBooking: () => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
+  path,
   activeSection,
   onNavigate,
   onOpenBooking,
 }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  const navLinks = [
-    { id: 'inicio', label: 'Inicio' },
-    { id: 'sobre-mi', label: 'Sobre Mí' },
-    { id: 'enfoque-sistemico', label: 'Enfoque Sistémico' },
-    { id: 'servicios', label: 'Servicios' },
-    { id: 'modalidades', label: 'Modalidades' },
-    { id: 'preguntas-frecuentes', label: 'Preguntas Frecuentes' },
-    { id: 'contacto', label: 'Contacto' },
+  const navLinks: { id: string; label: string; to?: string; active: boolean }[] = [
+    { id: 'inicio', label: 'Inicio', active: path === '/' && activeSection === 'inicio' },
+    { id: 'sobre-mi', label: 'Sobre Mí', active: path === '/' && activeSection === 'sobre-mi' },
+    { id: 'enfoque-sistemico', label: 'Enfoque Sistémico', active: path === '/' && activeSection === 'enfoque-sistemico' },
+    { id: 'servicios', label: 'Servicios', active: path === '/' && activeSection === 'servicios' },
+    { id: 'maternidad', label: 'Maternidad y Crianza', to: MATERNITY_BASE, active: path.startsWith(MATERNITY_BASE) },
+    { id: 'modalidades', label: 'Modalidades', active: path === '/' && activeSection === 'modalidades' },
+    { id: 'preguntas-frecuentes', label: 'Preguntas Frecuentes', active: path === '/' && activeSection === 'preguntas-frecuentes' },
+    ...(PUBLISHED_ARTICLES.length ? [{ id: 'recursos', label: 'Recursos', to: '/recursos', active: path.startsWith('/recursos') }] : []),
+    { id: 'contacto', label: 'Contacto', active: path === '/' && activeSection === 'contacto' },
   ];
 
   const handleLinkClick = (id: string) => {
@@ -33,12 +40,9 @@ export const Header: React.FC<HeaderProps> = ({
     <header className="fixed top-0 left-0 w-full z-40 bg-[#faf8fd]/85 backdrop-blur-xl shadow-[0_1px_12px_rgba(62,46,79,0.05)] border-b border-[#ebe6f5]/60 transition-all">
       <div className="h-20 w-full px-4 md:px-6 lg:px-10 max-w-7xl mx-auto flex items-center justify-between gap-4">
         {/* Brand Zone */}
-        <a
-          href="#inicio"
-          onClick={(e) => {
-            e.preventDefault();
-            handleLinkClick('inicio');
-          }}
+        <Link
+          to="/"
+          onClick={() => setMobileMenuOpen(false)}
           className="flex items-center gap-2.5 text-left group"
         >
           <img
@@ -56,22 +60,23 @@ export const Header: React.FC<HeaderProps> = ({
               Psicóloga UBA • M.N. 62.507
             </span>
           </div>
-        </a>
+        </Link>
 
         {/* Desktop Nav Links */}
         <nav className="hidden xl:flex items-center gap-1">
           {navLinks.map((link) => {
-            const isActive = activeSection === link.id;
-            return (
-              <button
-                key={link.id}
-                onClick={() => handleLinkClick(link.id)}
-                className={`px-3.5 py-2 text-xs font-semibold rounded-full transition-all whitespace-nowrap ${
-                  isActive
-                    ? 'bg-[#ebe6f5] text-[#3f2a55] font-bold shadow-xs'
-                    : 'text-[#4a454d] hover:text-[#1b1b1f] hover:bg-[#efedf2]'
-                }`}
-              >
+            const isActive = link.active;
+            const cls = `px-3.5 py-2 text-xs font-semibold rounded-full transition-all whitespace-nowrap ${
+              isActive
+                ? 'bg-[#ebe6f5] text-[#3f2a55] font-bold shadow-xs'
+                : 'text-[#4a454d] hover:text-[#1b1b1f] hover:bg-[#efedf2]'
+            }`;
+            return link.to ? (
+              <Link key={link.id} to={link.to} aria-current={isActive ? 'page' : undefined} className={cls}>
+                {link.label}
+              </Link>
+            ) : (
+              <button key={link.id} onClick={() => handleLinkClick(link.id)} aria-current={isActive ? 'location' : undefined} className={cls}>
                 {link.label}
               </button>
             );
@@ -83,14 +88,15 @@ export const Header: React.FC<HeaderProps> = ({
           <button
             type="button"
             onClick={onOpenBooking}
-            className="inline-flex items-center justify-center px-4 sm:px-5 py-2 sm:py-2.5 rounded-full bg-[#3f2a55] text-white font-semibold text-xs sm:text-sm shadow-[0_4px_16px_rgba(63,42,85,0.18)] hover:bg-[#3E2E4F] transition-all duration-300 whitespace-nowrap"
+            className="inline-flex items-center justify-center px-3 sm:px-5 py-2 sm:py-2.5 rounded-full bg-[#3f2a55] text-white font-semibold text-xs sm:text-sm shadow-[0_4px_16px_rgba(63,42,85,0.18)] hover:bg-[#3E2E4F] transition-all duration-300 whitespace-nowrap"
           >
-            Agendar Consulta
+            <span className="sm:hidden">Agendar</span>
+            <span className="hidden sm:inline">Agendar Consulta</span>
           </button>
 
           <img
             alt="Lic. Romina Natalia Mayor"
-            className="w-8 h-8 rounded-full object-cover object-top shadow-sm ring-1 ring-[#ebe6f5] shrink-0"
+            className="hidden sm:block w-8 h-8 rounded-full object-cover object-top shadow-sm ring-1 ring-[#ebe6f5] shrink-0"
             src="/img/romina-mayor-psicologa.jpg"
           />
 
@@ -99,7 +105,8 @@ export const Header: React.FC<HeaderProps> = ({
             type="button"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             className="xl:hidden p-2 text-[#4a454d] hover:text-[#1b1b1f] hover:bg-[#ebe6f5] rounded-full transition-colors ml-1"
-            aria-label="Abrir menú"
+            aria-label={mobileMenuOpen ? 'Cerrar menú' : 'Abrir menú'}
+            aria-expanded={mobileMenuOpen}
           >
             {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
@@ -110,19 +117,20 @@ export const Header: React.FC<HeaderProps> = ({
       {mobileMenuOpen && (
         <div className="xl:hidden bg-[#faf8fd] border-b border-[#ebe6f5] px-6 py-4 shadow-xl animate-in slide-in-from-top-2 duration-200">
           <nav className="flex flex-col gap-2">
-            {navLinks.map((link) => (
-              <button
-                key={link.id}
-                onClick={() => handleLinkClick(link.id)}
-                className={`text-left px-4 py-2.5 rounded-lg text-sm font-medium transition-colors ${
-                  activeSection === link.id
-                    ? 'bg-[#ebe6f5] text-[#3f2a55] font-bold'
-                    : 'text-[#4a454d] hover:bg-[#efedf2]'
-                }`}
-              >
-                {link.label}
-              </button>
-            ))}
+            {navLinks.map((link) => {
+              const cls = `text-left px-4 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+                link.active ? 'bg-[#ebe6f5] text-[#3f2a55] font-bold' : 'text-[#4a454d] hover:bg-[#efedf2]'
+              }`;
+              return link.to ? (
+                <Link key={link.id} to={link.to} aria-current={link.active ? 'page' : undefined} onClick={() => setMobileMenuOpen(false)} className={cls}>
+                  {link.label}
+                </Link>
+              ) : (
+                <button key={link.id} onClick={() => handleLinkClick(link.id)} className={cls}>
+                  {link.label}
+                </button>
+              );
+            })}
             <div className="pt-2 border-t border-[#ebe6f5] mt-1">
               <button
                 type="button"

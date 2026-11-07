@@ -1,9 +1,4 @@
-/**
- * @license
- * SPDX-License-Identifier: Apache-2.0
- */
-
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { MessageCircle } from 'lucide-react';
 import { Header } from './components/Header';
 import { Hero } from './components/Hero';
@@ -15,14 +10,42 @@ import { ModalitiesSection } from './components/ModalitiesSection';
 import { FaqSection } from './components/FaqSection';
 import { ContactSection } from './components/ContactSection';
 import { Footer } from './components/Footer';
+import { HomeAreas } from './components/HomeAreas';
+import { ConsentBanner } from './components/ConsentBanner';
 import { BookingModal } from './components/BookingModal';
 import { ServiceDetailModal } from './components/ServiceDetailModal';
 import { SystemicModal } from './components/SystemicModal';
-import { ServiceType, ServiceDetail } from './types';
-import { PHONE_NUMBER_RAW } from './data';
+import { MaternityLanding } from './pages/MaternityLanding';
+import { MaternityServicePage } from './pages/MaternityServicePage';
+import { WorkshopsPage } from './pages/WorkshopsPage';
+import { InstitutionalPage } from './pages/InstitutionalPage';
+import { ResourcesPage } from './pages/ResourcesPage';
+import { ArticlePage } from './pages/ArticlePage';
+import { NotFoundPage } from './pages/NotFoundPage';
+import { ServiceType, ServiceDetail, ContactReasonId } from './types';
+import { waUrl } from './lib/contact';
+import { RouterContext, normalizePath } from './lib/router';
+import { analyticsConfigured, initAnalytics, track } from './lib/analytics';
+import { findRoute, NOT_FOUND_META, RouteMeta } from './routes';
+import { matServiceBySlug } from './content/maternity';
+import { ARTICLES } from './content/articles';
 
-export default function App() {
+function reasonForRoute(r?: RouteMeta): ContactReasonId | undefined {
+  if (!r) return undefined;
+  if (r.kind === 'service') return matServiceBySlug(r.slug!)?.reasonId;
+  if (r.kind === 'workshops') return 'talleres';
+  if (r.kind === 'institutional') return 'institucional';
+  if (r.kind === 'maternity') return 'general';
+  return undefined;
+}
+
+const SERVICE_TYPES: ContactReasonId[] = ['individual', 'pareja', 'familia', 'supervision'];
+
+export default function App({ initialPath = '/' }: { initialPath?: string }) {
+  const [loc, setLoc] = useState(() => ({ path: normalizePath(initialPath), hash: '', tick: 0 }));
+  const route: RouteMeta = findRoute(loc.path) ?? NOT_FOUND_META;
   const [selectedService, setSelectedService] = useState<ServiceType>('individual');
+  const [contactReason, setContactReason] = useState<ContactReasonId>(() => reasonForRoute(findRoute(initialPath)) ?? 'individual');
   const [activeSection, setActiveSection] = useState<string>('inicio');
 
   // Modals state
@@ -31,8 +54,47 @@ export default function App() {
   const [activeServiceDetail, setActiveServiceDetail] = useState<ServiceDetail | null>(null);
   const [isSystemicModalOpen, setIsSystemicModalOpen] = useState(false);
 
+  const navigate = useCallback((to: string) => {
+    const [pathPart, hash = ''] = to.split('#');
+    const path = normalizePath(pathPart || window.location.pathname);
+    window.history.pushState({}, '', pathPart ? to : `${window.location.pathname}#${hash}`);
+    setLoc((l) => ({ path, hash, tick: l.tick + 1 }));
+  }, []);
+
+  useEffect(() => {
+    const onPop = () => setLoc((l) => ({ path: normalizePath(window.location.pathname), hash: window.location.hash.slice(1), tick: l.tick + 1 }));
+    window.addEventListener('popstate', onPop);
+    initAnalytics();
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+
+  // Tras navegar: ir al ancla o al tope; actualizar título, descripción y canonical.
+  const firstRender = useRef(true);
+  useEffect(() => {
+    if (firstRender.current) { firstRender.current = false; return; }
+    document.title = route.title;
+    const setAttr = (sel: string, attr: string, val: string) => document.head.querySelector(sel)?.setAttribute(attr, val);
+    const site = (import.meta as any).env?.VITE_SITE_URL || window.location.origin;
+    const url = `${site}${route.path === '/' ? '/' : route.path}`;
+    setAttr('meta[name="description"]', 'content', route.description);
+    setAttr('link[rel="canonical"]', 'href', url);
+    setAttr('meta[property="og:url"]', 'content', url);
+    setAttr('meta[property="og:title"]', 'content', route.title);
+    setAttr('meta[property="og:description"]', 'content', route.description);
+    setAttr('meta[name="robots"]', 'content', route.noindex ? 'noindex, follow' : 'index, follow, max-image-preview:large');
+    if (loc.hash) {
+      requestAnimationFrame(() => {
+        const el = document.getElementById(loc.hash);
+        if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.pageYOffset - 80, behavior: 'smooth' });
+      });
+    } else window.scrollTo({ top: 0 });
+    // Los motivos de consulta de cada página se reinician al entrar.
+    setContactReason(reasonForRoute(route) ?? selectedService);
+  }, [loc.tick]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // Scroll spy to detect active section in viewport
   useEffect(() => {
+    if (route.kind !== 'home') return;
     const handleScroll = () => {
       const sections = [
         'inicio',
@@ -61,9 +123,10 @@ export default function App() {
 
     window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
+  }, [route.kind]);
 
   const scrollToSection = (id: string) => {
+    if (loc.path !== '/') { navigate(`/#${id}`); return; }
     setActiveSection(id);
     const element = document.getElementById(id);
     if (element) {
@@ -73,64 +136,67 @@ export default function App() {
     }
   };
 
+  const setService = (srv: ServiceType) => { setSelectedService(srv); setContactReason(srv); };
+  const onReasonChange = (r: ContactReasonId) => {
+    setContactReason(r);
+    if (SERVICE_TYPES.includes(r)) setSelectedService(r as ServiceType);
+  };
+
   const handleOpenBooking = (serviceId: ServiceType = selectedService) => {
     setBookingInitialService(serviceId);
     setIsBookingModalOpen(true);
   };
 
+  const homeContent = (
+    <>
+      <Hero
+        selectedService={selectedService}
+        onSelectService={setService}
+        onNavigateToServices={() => scrollToSection('servicios')}
+      />
+      <HomeAreas onGoServices={() => scrollToSection('servicios')} />
+      <AboutSection />
+      <SystemicSection
+        onOpenSystemicModal={() => setIsSystemicModalOpen(true)}
+        onStartConsult={() => scrollToSection('contacto')}
+      />
+      <ServicesSection
+        selectedService={selectedService}
+        onSelectService={setService}
+        onOpenDetails={(detail) => setActiveServiceDetail(detail)}
+        onOpenBookingForService={(serviceId) => handleOpenBooking(serviceId)}
+      />
+      <StepsSection onStartBooking={() => handleOpenBooking(selectedService)} />
+      <ModalitiesSection />
+      <FaqSection />
+      <ContactSection reason={contactReason} onReasonChange={onReasonChange} location="home" />
+    </>
+  );
+
+  let content: React.ReactNode;
+  switch (route.kind) {
+    case 'home': content = homeContent; break;
+    case 'maternity': content = <MaternityLanding crumbs={route.crumbs} reason={contactReason} onReasonChange={onReasonChange} />; break;
+    case 'service': content = <MaternityServicePage service={matServiceBySlug(route.slug!)!} crumbs={route.crumbs} reason={contactReason} onReasonChange={onReasonChange} />; break;
+    case 'workshops': content = <WorkshopsPage crumbs={route.crumbs} reason={contactReason} onReasonChange={onReasonChange} />; break;
+    case 'institutional': content = <InstitutionalPage crumbs={route.crumbs} reason={contactReason} onReasonChange={onReasonChange} />; break;
+    case 'resources': content = <ResourcesPage crumbs={route.crumbs} />; break;
+    case 'article': content = <ArticlePage article={ARTICLES.find((a) => a.slug === route.slug)!} crumbs={route.crumbs} />; break;
+    default: content = <NotFoundPage />;
+  }
+
   return (
+    <RouterContext.Provider value={{ path: loc.path, navigate }}>
     <div className="min-h-screen bg-[#faf8fd] text-[#1b1b1f] selection:bg-[#d7c6fe] selection:text-[#5e5080] font-sans">
-      {/* Fixed Sticky Header */}
       <Header
+        path={loc.path}
         activeSection={activeSection}
         onNavigate={scrollToSection}
         onOpenBooking={() => handleOpenBooking(selectedService)}
       />
 
-      {/* Main Container */}
       <main className="w-full pt-20" id="inicio">
-        {/* Hero Section */}
-        <Hero
-          selectedService={selectedService}
-          onSelectService={(srv) => {
-            setSelectedService(srv);
-          }}
-          onNavigateToModalities={() => scrollToSection('modalidades')}
-        />
-
-        {/* Sobre Mí & Trayectoria */}
-        <AboutSection />
-
-        {/* Enfoque Sistémico Relacional */}
-        <SystemicSection
-          onOpenSystemicModal={() => setIsSystemicModalOpen(true)}
-          onStartConsult={() => scrollToSection('contacto')}
-        />
-
-        {/* Áreas de Atención Especializada (Servicios) */}
-        <ServicesSection
-          selectedService={selectedService}
-          onSelectService={(srv) => {
-            setSelectedService(srv);
-          }}
-          onOpenDetails={(detail) => setActiveServiceDetail(detail)}
-          onOpenBookingForService={(serviceId) => handleOpenBooking(serviceId)}
-        />
-
-        {/* Comenzar es simple (3 Pasos) */}
-        <StepsSection onStartBooking={() => handleOpenBooking(selectedService)} />
-
-        {/* Modalidades de Atención */}
-        <ModalitiesSection />
-
-        {/* Preguntas Frecuentes */}
-        <FaqSection />
-
-        {/* Contacto Directo & Formulario Confidencial */}
-        <ContactSection
-          selectedService={selectedService}
-          onServiceChange={(srv) => setSelectedService(srv)}
-        />
+        {content}
       </main>
 
       {/* Footer */}
@@ -140,7 +206,8 @@ export default function App() {
       <a
         aria-label="Consultar por WhatsApp"
         className="fixed bottom-6 right-6 z-40 w-14 h-14 rounded-full bg-[#059669] text-white flex items-center justify-center shadow-[0_8px_24px_rgba(5,150,105,0.35)] hover:scale-105 hover:bg-emerald-700 transition-all duration-300 group"
-        href={`https://wa.me/${PHONE_NUMBER_RAW}?text=Hola%20Lic.%20Romina,%20quiero%20consultar%20por%20un%20turno`}
+        href={waUrl('general')}
+        onClick={() => track('whatsapp_click', { location: 'flotante' })}
         rel="noopener noreferrer"
         target="_blank"
       >
@@ -176,6 +243,8 @@ export default function App() {
           scrollToSection('contacto');
         }}
       />
+      <ConsentBanner />
     </div>
+    </RouterContext.Provider>
   );
 }

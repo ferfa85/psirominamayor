@@ -10,32 +10,22 @@ import {
   CalendarDays
 } from 'lucide-react';
 import { ServiceType } from '../types';
-import { PHONE_NUMBER_RAW } from '../data';
+import { waUrl } from '../lib/contact';
+import { Link } from '../lib/router';
+import { track } from '../lib/analytics';
+import { MATERNITY_BASE } from '../content/maternity';
 
 interface HeroProps {
   selectedService: ServiceType;
   onSelectService: (service: ServiceType) => void;
-  onNavigateToModalities: () => void;
+  onNavigateToServices: () => void;
 }
 
 export const Hero: React.FC<HeroProps> = ({
   selectedService,
   onSelectService,
-  onNavigateToModalities,
+  onNavigateToServices,
 }) => {
-  const getWhatsAppMessage = () => {
-    switch (selectedService) {
-      case 'individual':
-        return 'Hola Lic. Romina, quiero consultar por la terapia individual.';
-      case 'pareja':
-        return 'Hola Lic. Romina, quiero consultar por la terapia de pareja.';
-      case 'familia':
-        return 'Hola Lic. Romina, quiero consultar por la terapia familiar.';
-      case 'supervision':
-        return 'Hola Lic. Romina, quiero consultar por la supervisión clínica.';
-    }
-  };
-
   return (
     <section className="relative overflow-hidden bg-gradient-to-b from-[#ebe6f5]/50 via-[#faf8fd] to-[#f3eef9]/30 py-10 md:py-16 lg:py-20">
       {/* Background ambient blurs */}
@@ -64,13 +54,13 @@ export const Hero: React.FC<HeroProps> = ({
 
             {/* Main Headline */}
             <h1 className="font-serif text-3xl sm:text-4xl lg:text-5xl lg:leading-[1.18] text-[#3f2a55] tracking-tight font-bold">
-              Un espacio seguro y sereno para{' '}
-              <span className="italic font-normal text-[#645787]">sanar tus vínculos</span> y reencontrar tu calma.
+              Un espacio para acompañarte en cada etapa de{' '}
+              <span className="italic font-normal text-[#645787]">tu vida y tus vínculos.</span>
             </h1>
 
             {/* Subtitle / Lead */}
             <p className="text-base sm:text-lg text-[#4a454d] leading-relaxed max-w-2xl">
-              Psicoterapia sistémica para jóvenes, adultos, parejas y familias. Atención presencial en consultorios en CABA (Núñez) y Vicente López, y modalidad virtual para Argentina y el exterior.
+              Atención psicológica individual, de pareja y familiar, con enfoque sistémico relacional. Acompañamiento emocional durante el embarazo, el puerperio y los primeros años de crianza.
             </p>
 
             {/* Quick Interactive Selector */}
@@ -110,25 +100,33 @@ export const Hero: React.FC<HeroProps> = ({
             </div>
 
             {/* Immediate Action Buttons */}
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1">
+            <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 pt-1">
+              <button
+                type="button"
+                onClick={onNavigateToServices}
+                className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full bg-[#3f2a55] text-white font-semibold text-sm shadow-md hover:bg-[#3E2E4F] transition-all"
+              >
+                <CalendarDays className="w-4 h-4" />
+                <span>Conocer servicios</span>
+              </button>
+
+              <Link
+                to={MATERNITY_BASE}
+                className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full bg-white text-[#3f2a55] font-semibold text-sm shadow-xs border border-[#ebe6f5] hover:bg-[#f5f3f8] transition-all"
+              >
+                <span>Maternidad y Crianza</span>
+              </Link>
+
               <a
-                className="inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-full bg-[#059669] text-white font-semibold text-sm shadow-md hover:bg-emerald-700 transition-all duration-300"
-                href={`https://wa.me/${PHONE_NUMBER_RAW}?text=${encodeURIComponent(getWhatsAppMessage())}`}
+                className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full bg-[#059669] text-white font-semibold text-sm shadow-md hover:bg-emerald-700 transition-all duration-300"
+                href={waUrl(selectedService)}
+                onClick={() => track('whatsapp_click', { location: 'hero', service: selectedService })}
                 rel="noopener noreferrer"
                 target="_blank"
               >
                 <MessageCircle className="w-5 h-5" />
                 <span>Consultar por WhatsApp</span>
               </a>
-
-              <button
-                type="button"
-                onClick={onNavigateToModalities}
-                className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full bg-white text-[#3f2a55] font-semibold text-sm shadow-xs border border-[#ebe6f5] hover:bg-[#f5f3f8] transition-all"
-              >
-                <CalendarDays className="w-4 h-4 text-[#645787]" />
-                <span>Conocer modalidades y turnos</span>
-              </button>
             </div>
 
             {/* Quick response badge */}

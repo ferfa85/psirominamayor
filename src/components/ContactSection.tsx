@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   MessageCircle,
   Send,
@@ -6,89 +6,82 @@ import {
   Clock,
   Mail,
   CheckCircle2,
-  ShieldCheck,
   RotateCcw
 } from 'lucide-react';
-import { ServiceType } from '../types';
+import { ContactReasonId } from '../types';
 import { PHONE_NUMBER_RAW, PHONE_NUMBER_DISPLAY } from '../data';
+import { CONTACT_REASONS, reasonById } from '../content/contactReasons';
 import { sendForm } from '../lib/sendForm';
+import { track } from '../lib/analytics';
+import { EmergencyNotice } from './EmergencyNotice';
 
 interface ContactSectionProps {
-  selectedService: ServiceType;
-  onServiceChange: (service: ServiceType) => void;
+  reason: ContactReasonId;
+  onReasonChange: (reason: ContactReasonId) => void;
+  /** Texto administrativo opcional para precargar el mensaje (ej.: nombre de un taller). */
+  prefill?: string;
+  /** Dónde está la sección, solo para analítica (sin datos personales). */
+  location?: string;
 }
 
-export const ContactSection: React.FC<ContactSectionProps> = ({
-  selectedService,
-  onServiceChange,
-}) => {
-  const [waMessage, setWaMessage] = useState(
-    'Hola Lic. Romina, quiero consultar por la terapia individual.'
-  );
+const MIN_FILL_MS = 3000;
+const initialForm = { nombre: '', telefono: '', email: '', modalidad: 'Online', mensaje: '' };
 
+export const ContactSection: React.FC<ContactSectionProps> = ({
+  reason,
+  onReasonChange,
+  prefill,
+  location = 'home',
+}) => {
   const [formSubmitted, setFormSubmitted] = useState(false);
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState(false);
-  const [formData, setFormData] = useState({
-    nombre: '',
-    telefono: '',
-    email: '',
-    modalidad: 'Online',
-    servicio: 'Terapia Individual',
-    mensaje: '',
-  });
+  const [validationError, setValidationError] = useState('');
+  const [consent, setConsent] = useState(false);
+  const [formData, setFormData] = useState(initialForm);
+  const startedAt = useRef(0);
+  const startedTracked = useRef(false);
 
-  // Sync when selectedService prop changes from Hero or Services section
   useEffect(() => {
-    switch (selectedService) {
-      case 'individual':
-        setWaMessage('Hola Lic. Romina, quiero consultar por la terapia individual.');
-        setFormData(prev => ({ ...prev, servicio: 'Terapia Individual' }));
-        break;
-      case 'pareja':
-        setWaMessage('Hola Lic. Romina, quiero consultar por la terapia de pareja.');
-        setFormData(prev => ({ ...prev, servicio: 'Terapia de Pareja' }));
-        break;
-      case 'familia':
-        setWaMessage('Hola Lic. Romina, quiero consultar por la terapia familiar.');
-        setFormData(prev => ({ ...prev, servicio: 'Terapia Familiar' }));
-        break;
-      case 'supervision':
-        setWaMessage('Hola Lic. Romina, quiero consultar por la supervisión clínica.');
-        setFormData(prev => ({ ...prev, servicio: 'Supervisión para Psicólogos' }));
-        break;
-    }
-  }, [selectedService]);
+    startedAt.current = Date.now();
+  }, []);
 
-  const handleWaSelectChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    const val = e.target.value;
-    setWaMessage(val);
-    if (val.includes('individual')) onServiceChange('individual');
-    else if (val.includes('Pareja')) onServiceChange('pareja');
-    else if (val.includes('Familiar')) onServiceChange('familia');
-    else if (val.includes('Supervisión')) onServiceChange('supervision');
-  };
+  useEffect(() => {
+    if (prefill) setFormData((prev) => ({ ...prev, mensaje: prefill }));
+  }, [prefill]);
 
-  const handleFormServiceChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    const val = e.target.value;
-    setFormData({ ...formData, servicio: val });
-    if (val.includes('Individual')) onServiceChange('individual');
-    else if (val.includes('Pareja')) onServiceChange('pareja');
-    else if (val.includes('Familiar')) onServiceChange('familia');
-    else if (val.includes('Supervisión')) onServiceChange('supervision');
+  const reasonInfo = reasonById(reason);
+
+  const handleStart = () => {
+    if (startedTracked.current) return;
+    startedTracked.current = true;
+    track('consulta_inicio', { location, service: reason });
   };
 
   const openWhatsApp = () => {
-    const url = `https://wa.me/${PHONE_NUMBER_RAW}?text=${encodeURIComponent(waMessage)}`;
-    window.open(url, '_blank');
+    track('whatsapp_click', { location, service: reason });
+    const url = `https://wa.me/${PHONE_NUMBER_RAW}?text=${encodeURIComponent(reasonInfo.whatsappMessage)}`;
+    window.open(url, '_blank', 'noopener,noreferrer');
   };
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    const form = e.currentTarget;
+    setValidationError('');
+    const digits = formData.telefono.replace(/\D/g, '');
+    if (formData.nombre.trim().length < 2) return setValidationError('Ingresá tu nombre.');
+    if (digits.length < 8 || digits.length > 15) return setValidationError('Revisá el teléfono: debe tener entre 8 y 15 dígitos.');
+    if (!consent) return setValidationError('Para enviar la consulta necesitamos que aceptes el tratamiento de tus datos de contacto.');
+    // Antispam: el campo trampa debe estar vacío y el formulario no puede enviarse al instante.
+    const trap = (form.elements.namedItem('bot-field') as HTMLInputElement | null)?.value;
+    if (trap) { setFormSubmitted(true); return; }
+    if (Date.now() - startedAt.current < MIN_FILL_MS) return setValidationError('Esperá unos segundos y volvé a intentar.');
     setSending(true);
     setSendError(false);
     try {
-      await sendForm(e.currentTarget);
+      await sendForm(form);
+      track('form_submit', { location, service: reason });
+      if (reason === 'talleres') track('taller_consulta', { location });
       setFormSubmitted(true);
     } catch {
       setSendError(true);
@@ -100,14 +93,8 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
   const handleResetForm = () => {
     setFormSubmitted(false);
     setSendError(false);
-    setFormData({
-      nombre: '',
-      telefono: '',
-      email: '',
-      modalidad: 'Online',
-      servicio: 'Terapia Individual',
-      mensaje: '',
-    });
+    setFormData(initialForm);
+    setConsent(false);
   };
 
   return (
@@ -150,23 +137,15 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
                 </label>
                 <select
                   id="wa-message-select"
-                  value={waMessage}
-                  onChange={handleWaSelectChange}
+                  value={reason}
+                  onChange={(e) => onReasonChange(e.target.value as ContactReasonId)}
                   className="w-full p-2.5 rounded-xl bg-[#f5f3f8] text-xs sm:text-sm text-[#1b1b1f] border border-[#ebe6f5] focus:outline-none focus:ring-2 focus:ring-[#3f2a55]/20"
                 >
-                  <option value="Hola Lic. Romina, quiero consultar por la terapia individual.">
-                    Terapia Individual Presencial / Online
-                  </option>
-                  <option value="Hola Lic. Romina, quiero consultar por la terapia de pareja.">
-                    Terapia de Pareja
-                  </option>
-                  <option value="Hola Lic. Romina, quiero consultar por la terapia familiar.">
-                    Terapia Familiar
-                  </option>
-                  <option value="Hola Lic. Romina, quiero consultar por la supervisión clínica.">
-                    Supervisión Clínica Profesional
-                  </option>
+                  {CONTACT_REASONS.map((r) => (
+                    <option key={r.id} value={r.id}>{r.label}</option>
+                  ))}
                 </select>
+                <p className="text-[11px] text-[#4a454d] italic leading-relaxed">“{reasonInfo.whatsappMessage}”</p>
               </div>
 
               <button
@@ -222,7 +201,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
             <div className="bg-white p-6 sm:p-8 rounded-2xl shadow-[0_8px_30px_rgba(62,46,79,0.05)] border border-[#ebe6f5] flex flex-col gap-6">
               <div className="flex flex-col gap-1">
                 <h3 className="font-serif text-xl sm:text-2xl font-bold text-[#3f2a55]">
-                  Formulario de Contacto Confidencial
+                  Formulario de contacto
                 </h3>
                 <p className="text-xs sm:text-sm text-[#4a454d]">
                   Completá tus datos y te responderé en breve por correo o WhatsApp.
@@ -230,7 +209,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
               </div>
 
               {!formSubmitted ? (
-                <form name="contacto" method="POST" onSubmit={handleSubmit} className="flex flex-col gap-4" id="contact-clinic-form">
+                <form name="contacto" method="POST" onSubmit={handleSubmit} onFocus={handleStart} className="flex flex-col gap-4" id="contact-clinic-form">
                   <input type="hidden" name="form-name" value="contacto" />
                   <p hidden>
                     <label>No completar: <input name="bot-field" tabIndex={-1} autoComplete="off" /></label>
@@ -272,12 +251,11 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="flex flex-col gap-1.5">
                       <label className="text-xs font-semibold text-[#3f2a55]" htmlFor="form-email">
-                        Correo Electrónico *
+                        Correo electrónico (opcional)
                       </label>
                       <input
                         id="form-email"
                       name="email"
-                        required
                         type="email"
                         value={formData.email}
                         onChange={(e) => setFormData({ ...formData, email: e.target.value })}
@@ -307,26 +285,24 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
 
                   <div className="flex flex-col gap-1.5">
                     <label className="text-xs font-semibold text-[#3f2a55]" htmlFor="form-servicio">
-                      Motivo Principal de Consulta
+                      Servicio de interés
                     </label>
                     <select
                       id="form-servicio"
                       name="servicio"
-                      value={formData.servicio}
-                      onChange={handleFormServiceChange}
+                      value={reasonInfo.label}
+                      onChange={(e) => onReasonChange(CONTACT_REASONS.find((r) => r.label === e.target.value)!.id)}
                       className="w-full p-3 rounded-xl bg-[#f5f3f8] border border-[#ebe6f5] text-xs sm:text-sm text-[#1b1b1f] focus:outline-none focus:ring-2 focus:ring-[#3f2a55]/20"
                     >
-                      <option value="Terapia Individual">Terapia Individual</option>
-                      <option value="Terapia de Pareja">Terapia de Pareja</option>
-                      <option value="Terapia Familiar">Terapia Familiar</option>
-                      <option value="Supervisión para Psicólogos">Supervisión Clínica para Colegas</option>
-                      <option value="Consulta General">Otra Consulta / Admisión</option>
+                      {CONTACT_REASONS.map((r) => (
+                        <option key={r.id} value={r.label}>{r.label}</option>
+                      ))}
                     </select>
                   </div>
 
                   <div className="flex flex-col gap-1.5">
                     <label className="text-xs font-semibold text-[#3f2a55]" htmlFor="form-mensaje">
-                      Mensaje o breve descripción (opcional)
+                      Mensaje (opcional, solo datos administrativos)
                     </label>
                     <textarea
                       id="form-mensaje"
@@ -334,10 +310,42 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
                       rows={4}
                       value={formData.mensaje}
                       onChange={(e) => setFormData({ ...formData, mensaje: e.target.value })}
-                      placeholder="Podés contarnos brevemente qué te motiva a consultar o tus horarios de preferencia..."
+                      placeholder="Por ejemplo: días y horarios que te vienen bien. Por favor, no incluyas información clínica ni de salud."
+                      maxLength={300}
                       className="w-full p-3 rounded-xl bg-[#f5f3f8] border border-[#ebe6f5] text-xs sm:text-sm text-[#1b1b1f] focus:outline-none focus:ring-2 focus:ring-[#3f2a55]/20 placeholder:text-[#7b757e]"
                     />
                   </div>
+
+                  <div className="flex items-start gap-2">
+                    <input
+                      id="form-consent"
+                      name="consentimiento"
+                      type="checkbox"
+                      value="si"
+                      checked={consent}
+                      onChange={(e) => setConsent(e.target.checked)}
+                      className="mt-0.5 w-4 h-4 accent-[#3f2a55]"
+                    />
+                    <label htmlFor="form-consent" className="text-[11px] sm:text-xs text-[#4a454d] leading-relaxed">
+                      Acepto que se usen mis datos de contacto solo para responder esta consulta y coordinar una entrevista.
+                    </label>
+                  </div>
+
+                  <details className="text-[11px] text-[#4a454d] leading-relaxed">
+                    <summary className="cursor-pointer font-semibold text-[#3f2a55]">Información de privacidad</summary>
+                    {/* REVISAR (jurídico): validar texto conforme Ley 25.326 de Protección de Datos Personales y Ley 26.529 de Derechos del Paciente. */}
+                    <p className="mt-2">
+                      Recopilamos únicamente nombre, medio de contacto, modalidad y servicio de interés, con la finalidad de responder tu consulta administrativa. No los usamos para publicidad ni los compartimos con terceros. No envíes información clínica por este medio. Podés pedir acceso, rectificación o supresión de tus datos escribiendo a mayor.romina@gmail.com.
+                    </p>
+                  </details>
+
+                  <EmergencyNotice />
+
+                  {validationError && (
+                    <p role="alert" className="text-xs text-red-700 bg-red-50 border border-red-200 rounded-xl p-3 leading-relaxed">
+                      {validationError}
+                    </p>
+                  )}
 
                   {sendError && (
                     <p role="alert" className="text-xs text-red-700 bg-red-50 border border-red-200 rounded-xl p-3 leading-relaxed">
@@ -351,7 +359,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
                     className="w-full py-3.5 rounded-full bg-[#3f2a55] hover:bg-[#3E2E4F] disabled:opacity-60 disabled:cursor-not-allowed text-white font-semibold text-xs sm:text-sm shadow-md transition-all flex items-center justify-center gap-2 mt-2"
                   >
                     <Mail className="w-4 h-4" />
-                    <span>{sending ? 'Enviando...' : 'Enviar Consulta Confidencial'}</span>
+                    <span>{sending ? 'Enviando...' : 'Enviar consulta'}</span>
                   </button>
 
                   <p className="text-[11px] text-[#4a454d] text-center leading-relaxed">
@@ -364,9 +372,9 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
                     <CheckCircle2 className="w-8 h-8" />
                   </div>
                   <div>
-                    <h4 className="font-serif text-xl font-bold text-[#3f2a55]">¡Mensaje recibido con éxito!</h4>
+                    <h4 className="font-serif text-xl font-bold text-[#3f2a55]">¡Consulta enviada!</h4>
                     <p className="text-xs sm:text-sm text-[#4a454d] mt-2 max-w-md leading-relaxed">
-                      Muchas gracias, <strong>{formData.nombre}</strong>. Recibí tu consulta por <strong>{formData.servicio}</strong>. Me pondré en contacto con vos hoy mismo a través de tu teléfono ({formData.telefono}) o email ({formData.email}) para coordinar la primera entrevista.
+                      Muchas gracias, <strong>{formData.nombre}</strong>. Recibí tu consulta por <strong>{reasonInfo.label}</strong>. Me voy a comunicar con vos a través de los datos que dejaste para coordinar la primera entrevista.
                     </p>
                   </div>
 
@@ -374,8 +382,9 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
                     <button
                       type="button"
                       onClick={() => {
-                        const text = `Hola Lic. Romina, acabo de enviar el formulario web con mi nombre ${formData.nombre} para consultar por ${formData.servicio}.`;
-                        window.open(`https://wa.me/${PHONE_NUMBER_RAW}?text=${encodeURIComponent(text)}`, '_blank');
+                        const text = `Hola Lic. Romina, acabo de enviar el formulario web para consultar por ${reasonInfo.label.toLowerCase()}.`;
+                        track('whatsapp_click', { location, service: reason });
+                        window.open(`https://wa.me/${PHONE_NUMBER_RAW}?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
                       }}
                       className="px-6 py-2.5 rounded-full bg-[#059669] text-white text-xs font-semibold hover:bg-emerald-700 transition-all flex items-center justify-center gap-2"
                     >

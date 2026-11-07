@@ -110,5 +110,47 @@ export const FAQS: FaqItem[] = [
     category: 'general',
     question: '¿Cuál es la política de cancelación o reprogramación?',
     answer: 'Para cuidar el encuadre y la disponibilidad horaria del consultorio, solicitamos avisar con un mínimo de 24 horas de antelación para poder reprogramar el encuentro sin arancelamiento de la sesión reservada.'
+  },
+  {
+    id: 'mat-dificultad',
+    category: 'maternidad',
+    question: '¿Es necesario estar atravesando una dificultad emocional para consultar?',
+    answer: 'No. Podés consultar para pensar y acompañar los cambios propios de la etapa, aunque no haya una dificultad puntual. También podés hacerlo si algo te inquieta o te resulta pesado. En la primera entrevista conversamos sobre lo que necesitás y cómo trabajar.'
+  },
+  {
+    id: 'mat-embarazo',
+    category: 'maternidad',
+    question: '¿Puedo consultar durante el embarazo?',
+    answer: 'Sí. Podés consultar en cualquier momento del embarazo. Coordinamos la modalidad y la frecuencia según tu disponibilidad y lo que necesites.'
+  },
+  {
+    id: 'mat-padres',
+    category: 'maternidad',
+    question: '¿También pueden participar los padres?',
+    answer: 'Sí. El acompañamiento está pensado para personas gestantes, madres, padres y parejas, de cualquier configuración familiar. Se puede consultar de manera individual o en pareja, según lo que cada familia necesite.'
+  },
+  {
+    id: 'mat-crianza',
+    category: 'maternidad',
+    question: '¿En qué consiste la orientación en crianza?',
+    answer: 'Es un espacio dirigido a los adultos responsables para conversar sobre vínculos, límites, comunicación y desafíos cotidianos con hijos de 0 a 5 años. No supone automáticamente psicoterapia infantil ni evaluación diagnóstica de niños. Si en el camino resultara conveniente otro tipo de abordaje, lo conversamos y se orienta hacia los profesionales que correspondan.'
+  },
+  {
+    id: 'mat-online',
+    category: 'maternidad',
+    question: '¿Se puede realizar el acompañamiento online?',
+    answer: 'Existe la modalidad online, sujeta a las jurisdicciones donde puedo ejercer legalmente. Consultá disponibilidad para tu caso. Requiere conexión estable y un lugar privado.'
+  },
+  {
+    id: 'mat-talleres',
+    category: 'maternidad',
+    question: '¿Los talleres reemplazan la psicoterapia?',
+    answer: 'No. Los talleres son espacios grupales psicoeducativos, de información e intercambio. No constituyen un tratamiento psicológico ni lo reemplazan. Si necesitás un espacio individual o de pareja, podés consultarlo por separado.'
+  },
+  {
+    id: 'mat-entrevista',
+    category: 'maternidad',
+    question: '¿Cómo se coordina una primera entrevista?',
+    answer: 'Escribime por WhatsApp o completá el formulario indicando el servicio que te interesa y tu modalidad de preferencia. Te respondo para coordinar día, horario y modalidad. Por esos canales alcanza con datos administrativos: lo demás lo conversamos en la entrevista.'
   }
 ];

@@ -3,6 +3,11 @@ import path from 'node:path';
 import {renderToString} from 'react-dom/server';
 import App from '../src/App.tsx';
 import {FAQS, SERVICES, PHONE_NUMBER_DISPLAY} from '../src/data.ts';
+import {ROUTES, NOT_FOUND_META, RouteMeta} from '../src/routes.ts';
+import {MATERNITY_SERVICES, matServiceBySlug} from '../src/content/maternity.ts';
+import {faqsByIds} from '../src/components/FaqBlock.tsx';
+import {MATERNITY_LANDING} from '../src/content/maternity.ts';
+import {ARTICLES} from '../src/content/articles.ts';
 
 const dist = path.resolve(import.meta.dirname, '../dist');
 const envFile = fs.readFileSync(path.resolve(import.meta.dirname, '../.env'), 'utf8');
@@ -58,33 +63,79 @@ const jsonLd = {
       hasOfferCatalog: {
         '@type': 'OfferCatalog',
         name: 'Servicios de psicoterapia',
-        itemListElement: SERVICES.map((s) => ({
-          '@type': 'Offer',
-          itemOffered: {'@type': 'Service', name: s.title, description: s.shortDesc},
-        })),
+        itemListElement: [
+          ...SERVICES.map((s) => ({'@type': 'Offer', itemOffered: {'@type': 'Service', name: s.title, description: s.shortDesc}})),
+          ...MATERNITY_SERVICES.map((s) => ({'@type': 'Offer', itemOffered: {'@type': 'Service', name: s.title, description: s.cardIntro}})),
+        ],
       },
-    },
-    {
-      '@type': 'FAQPage',
-      mainEntity: FAQS.map((f) => ({
-        '@type': 'Question',
-        name: f.question,
-        acceptedAnswer: {'@type': 'Answer', text: f.answer},
-      })),
     },
   ],
 };
 
-const indexPath = path.join(dist, 'index.html');
-const html = fs
-  .readFileSync(indexPath, 'utf8')
-  .replace('<div id="root"></div>', `<div id="root">${renderToString(<App />)}</div>`)
-  .replace('</head>', `<script type="application/ld+json">${JSON.stringify(jsonLd).replace(/</g, '\\u003c')}</script>\n</head>`);
-fs.writeFileSync(indexPath, html);
+const faqPage = (items: {question: string; answer: string}[]) => ({
+  '@type': 'FAQPage',
+  mainEntity: items.map((f) => ({'@type': 'Question', name: f.question, acceptedAnswer: {'@type': 'Answer', text: f.answer}})),
+});
 
-fs.writeFileSync(
-  path.join(dist, 'sitemap.xml'),
-  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url><loc>${SITE_URL}/</loc><changefreq>monthly</changefreq><priority>1.0</priority></url>\n</urlset>\n`,
-);
+function routeGraph(r: RouteMeta) {
+  const url = `${SITE_URL}${r.path === '/' ? '/' : r.path}`;
+  const extra: object[] = [];
+  if (r.crumbs.length) {
+    extra.push({
+      '@type': 'BreadcrumbList',
+      itemListElement: r.crumbs.map((c, i) => ({'@type': 'ListItem', position: i + 1, name: c.name, item: `${SITE_URL}${c.path === '/' ? '/' : c.path}`})),
+    });
+  }
+  if (r.kind === 'home') extra.push(faqPage(FAQS));
+  if (r.kind === 'maternity') {
+    extra.push({'@type': 'CollectionPage', '@id': `${url}#page`, url, name: r.title, about: 'Acompañamiento psicológico en embarazo, puerperio y crianza', isPartOf: {'@id': `${SITE_URL}/#website`}});
+    extra.push(faqPage(faqsByIds(MATERNITY_LANDING.faqIds)));
+  }
+  if (r.kind === 'service') {
+    const s = matServiceBySlug(r.slug!)!;
+    extra.push({'@type': 'Service', '@id': `${url}#service`, name: s.title, description: s.metaDescription, url, provider: {'@id': `${SITE_URL}/#romina`}, areaServed: [{'@type': 'City', name: 'Ciudad Autónoma de Buenos Aires'}, {'@type': 'City', name: 'Vicente López'}]});
+    extra.push(faqPage(faqsByIds(s.faqIds)));
+  }
+  if (r.kind === 'article') {
+    const a = ARTICLES.find((x) => x.slug === r.slug)!;
+    extra.push({'@type': 'Article', headline: a.title, description: a.description, datePublished: a.published, dateModified: a.updated ?? a.published, author: {'@id': `${SITE_URL}/#romina`}, mainEntityOfPage: url});
+  }
+  return {'@context': 'https://schema.org', '@graph': [...jsonLd['@graph'], ...extra]};
+}
+
+const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+const indexPath = path.join(dist, 'index.html');
+const template = fs.readFileSync(indexPath, 'utf8');
+
+function render(r: RouteMeta) {
+  const url = `${SITE_URL}${r.path === '/' ? '/' : r.path}`;
+  let h = template
+    .replace(/<title>.*?<\/title>/, `<title>${esc(r.title)}</title>`)
+    .replace(/(<meta name="description" content=")[^"]*"/, `$1${esc(r.description)}"`)
+    .replace(/(<meta property="og:title" content=")[^"]*"/, `$1${esc(r.title)}"`)
+    .replace(/(<meta property="og:description" content=")[^"]*"/, `$1${esc(r.description)}"`)
+    .replace(/(<meta property="og:url" content=")[^"]*"/, `$1${url}"`)
+    .replace(/(<link rel="canonical" href=")[^"]*"/, `$1${url}"`);
+  if (r.noindex) h = h.replace(/(<meta name="robots" content=")[^"]*"/, '$1noindex, follow"');
+  h = h
+    .replace('<div id="root"></div>', `<div id="root">${renderToString(<App initialPath={r.path} />)}</div>`)
+    .replace('</head>', `<script type="application/ld+json">${JSON.stringify(routeGraph(r)).replace(/</g, '\\u003c')}</script>\n</head>`);
+  return h;
+}
+
+let total = 0;
+for (const r of ROUTES) {
+  const html = render(r);
+  const out = r.path === '/' ? indexPath : path.join(dist, r.path, 'index.html');
+  fs.mkdirSync(path.dirname(out), {recursive: true});
+  fs.writeFileSync(out, html);
+  total++;
+}
+fs.writeFileSync(path.join(dist, '404.html'), render(NOT_FOUND_META));
+
+const urls = ROUTES.filter((r) => !r.noindex)
+  .map((r) => `  <url><loc>${SITE_URL}${r.path === '/' ? '/' : r.path}</loc><changefreq>monthly</changefreq><priority>${r.path === '/' ? '1.0' : '0.8'}</priority></url>`)
+  .join('\n');
+fs.writeFileSync(path.join(dist, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`);
 fs.writeFileSync(path.join(dist, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${SITE_URL}/sitemap.xml\n`);
-console.log(`Prerender OK (${SITE_URL}): ${(html.length / 1024).toFixed(0)} KB`);
+console.log(`Prerender OK (${SITE_URL}): ${total} rutas + 404`);

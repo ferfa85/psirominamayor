@@ -1,6 +1,10 @@
 import React from 'react';
 import { MapPin, Video, Clock, Mail, MessageCircle } from 'lucide-react';
 import { PHONE_NUMBER_RAW, PHONE_NUMBER_DISPLAY } from '../data';
+import { Link } from '../lib/router';
+import { MATERNITY_BASE, MATERNITY_SERVICES } from '../content/maternity';
+import { INSTITUTIONAL_PATH } from '../content/institutional';
+import { EmergencyNotice } from './EmergencyNotice';
 
 interface FooterProps {
   onNavigate: (id: string) => void;
@@ -65,6 +69,17 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                 </button>
               ))}
             </div>
+            <h4 className="text-xs font-bold text-[#3f2a55] uppercase tracking-wider mt-3">
+              Maternidad y Crianza
+            </h4>
+            <div className="flex flex-col gap-2">
+              <Link to={MATERNITY_BASE} className="text-xs sm:text-sm text-[#4a454d] hover:text-[#3f2a55]">Presentación</Link>
+              {MATERNITY_SERVICES.map((s) => (
+                <Link key={s.slug} to={s.path} className="text-xs sm:text-sm text-[#4a454d] hover:text-[#3f2a55]">{s.navLabel}</Link>
+              ))}
+              <Link to={`${MATERNITY_BASE}/talleres`} className="text-xs sm:text-sm text-[#4a454d] hover:text-[#3f2a55]">Talleres</Link>
+              <Link to={INSTITUTIONAL_PATH} className="text-xs sm:text-sm text-[#4a454d] hover:text-[#3f2a55]">Instituciones y profesionales</Link>
+            </div>
           </div>
 
           {/* Col 3: Modalidades */}
@@ -127,6 +142,8 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
             </div>
           </div>
         </div>
+
+        <EmergencyNotice className="mt-6" />
 
         {/* Bottom copyright row */}
         <div className="pt-6 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-[#4a454d]">

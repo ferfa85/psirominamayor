@@ -56,6 +56,7 @@ export const FaqSection: React.FC = () => {
               { id: 'honorarios', label: 'Prepagas y Factura' },
               { id: 'modalidad', label: 'Terapia Virtual' },
               { id: 'supervision', label: 'Supervisión UBA' },
+              { id: 'maternidad', label: 'Maternidad y Crianza' },
             ].map(cat => (
               <button
                 key={cat.id}

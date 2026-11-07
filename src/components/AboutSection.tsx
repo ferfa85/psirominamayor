@@ -7,6 +7,7 @@ import {
   Brain,
   Quote
 } from 'lucide-react';
+import { ContinuingEducation } from './ContinuingEducation';
 
 export const AboutSection: React.FC = () => {
   return (
@@ -107,6 +108,8 @@ export const AboutSection: React.FC = () => {
                 </div>
               </div>
             </div>
+
+            <ContinuingEducation />
           </div>
         </div>
       </div>
