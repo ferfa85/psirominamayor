@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import {execSync} from 'node:child_process';
 import {renderToString} from 'react-dom/server';
 import App from '../src/App.tsx';
 import {FAQS, SERVICES, PHONE_NUMBER_DISPLAY} from '../src/data.ts';
@@ -8,6 +9,7 @@ import {MATERNITY_SERVICES, matServiceBySlug} from '../src/content/maternity.ts'
 import {faqsByIds} from '../src/components/FaqBlock.tsx';
 import {MATERNITY_LANDING} from '../src/content/maternity.ts';
 import {ARTICLES} from '../src/content/articles.ts';
+import {seoPageBySlug} from '../src/content/seoPages.ts';
 
 const dist = path.resolve(import.meta.dirname, '../dist');
 const envFile = fs.readFileSync(path.resolve(import.meta.dirname, '../.env'), 'utf8');
@@ -44,7 +46,6 @@ const jsonLd = {
       image: `${SITE_URL}/img/consultorio-psicoterapia-sistemica.jpg`,
       telephone: PHONE_NUMBER_DISPLAY,
       email: 'mayor.romina@gmail.com',
-      medicalSpecialty: 'Psychiatric',
       priceRange: '$$',
       areaServed: [
         {'@type': 'City', name: 'Ciudad Autónoma de Buenos Aires'},
@@ -96,6 +97,16 @@ function routeGraph(r: RouteMeta) {
     extra.push({'@type': 'Service', '@id': `${url}#service`, name: s.title, description: s.metaDescription, url, provider: {'@id': `${SITE_URL}/#romina`}, areaServed: [{'@type': 'City', name: 'Ciudad Autónoma de Buenos Aires'}, {'@type': 'City', name: 'Vicente López'}]});
     extra.push(faqPage(faqsByIds(s.faqIds)));
   }
+  if (r.kind === 'seo') {
+    const p = seoPageBySlug(r.slug!)!;
+    const provider = {'@id': `${SITE_URL}/#romina`};
+    if (p.type === 'service') {
+      extra.push({'@type': 'Service', '@id': `${url}#service`, name: p.title, serviceType: p.navLabel, description: p.metaDescription, url, provider, areaServed: [{'@type': 'City', name: 'Ciudad Autónoma de Buenos Aires'}, {'@type': 'City', name: 'Vicente López'}]});
+    } else {
+      extra.push({'@type': 'WebPage', '@id': `${url}#page`, url, name: p.title, description: p.metaDescription, isPartOf: {'@id': `${SITE_URL}/#website`}, about: {'@id': `${SITE_URL}/#consultorio`}});
+    }
+    extra.push(faqPage(p.faqs));
+  }
   if (r.kind === 'article') {
     const a = ARTICLES.find((x) => x.slug === r.slug)!;
     extra.push({'@type': 'Article', headline: a.title, description: a.description, datePublished: a.published, dateModified: a.updated ?? a.published, author: {'@id': `${SITE_URL}/#romina`}, mainEntityOfPage: url});
@@ -114,6 +125,8 @@ function render(r: RouteMeta) {
     .replace(/(<meta name="description" content=")[^"]*"/, `$1${esc(r.description)}"`)
     .replace(/(<meta property="og:title" content=")[^"]*"/, `$1${esc(r.title)}"`)
     .replace(/(<meta property="og:description" content=")[^"]*"/, `$1${esc(r.description)}"`)
+    .replace(/(<meta name="twitter:title" content=")[^"]*"/, `$1${esc(r.title)}"`)
+    .replace(/(<meta name="twitter:description" content=")[^"]*"/, `$1${esc(r.description)}"`)
     .replace(/(<meta property="og:url" content=")[^"]*"/, `$1${url}"`)
     .replace(/(<link rel="canonical" href=")[^"]*"/, `$1${url}"`);
   if (r.noindex) h = h.replace(/(<meta name="robots" content=")[^"]*"/, '$1noindex, follow"');
@@ -133,8 +146,12 @@ for (const r of ROUTES) {
 }
 fs.writeFileSync(path.join(dist, '404.html'), render(NOT_FOUND_META));
 
+// lastmod = fecha del último commit (estable entre builds sin cambios); si no hay git, se omite.
+let lastmod = '';
+try { lastmod = execSync('git log -1 --format=%cs', {encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore']}).trim(); } catch { /* sin git */ }
+const lm = /^\d{4}-\d{2}-\d{2}$/.test(lastmod) ? `<lastmod>${lastmod}</lastmod>` : '';
 const urls = ROUTES.filter((r) => !r.noindex)
-  .map((r) => `  <url><loc>${SITE_URL}${r.path === '/' ? '/' : r.path}</loc><changefreq>monthly</changefreq><priority>${r.path === '/' ? '1.0' : '0.8'}</priority></url>`)
+  .map((r) => `  <url><loc>${SITE_URL}${r.path === '/' ? '/' : r.path}</loc>${lm}<changefreq>monthly</changefreq><priority>${r.path === '/' ? '1.0' : '0.8'}</priority></url>`)
   .join('\n');
 fs.writeFileSync(path.join(dist, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`);
 fs.writeFileSync(path.join(dist, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${SITE_URL}/sitemap.xml\n`);

@@ -22,6 +22,7 @@ import { InstitutionalPage } from './pages/InstitutionalPage';
 import { ResourcesPage } from './pages/ResourcesPage';
 import { ArticlePage } from './pages/ArticlePage';
 import { NotFoundPage } from './pages/NotFoundPage';
+import { SeoPage } from './pages/SeoPage';
 import { ServiceType, ServiceDetail, ContactReasonId } from './types';
 import { waUrl } from './lib/contact';
 import { RouterContext, normalizePath } from './lib/router';
@@ -29,10 +30,12 @@ import { analyticsConfigured, initAnalytics, track } from './lib/analytics';
 import { findRoute, NOT_FOUND_META, RouteMeta } from './routes';
 import { matServiceBySlug } from './content/maternity';
 import { ARTICLES } from './content/articles';
+import { seoPageBySlug } from './content/seoPages';
 
 function reasonForRoute(r?: RouteMeta): ContactReasonId | undefined {
   if (!r) return undefined;
   if (r.kind === 'service') return matServiceBySlug(r.slug!)?.reasonId;
+  if (r.kind === 'seo') return seoPageBySlug(r.slug!)?.reasonId;
   if (r.kind === 'workshops') return 'talleres';
   if (r.kind === 'institutional') return 'institucional';
   if (r.kind === 'maternity') return 'general';
@@ -81,6 +84,8 @@ export default function App({ initialPath = '/' }: { initialPath?: string }) {
     setAttr('meta[property="og:url"]', 'content', url);
     setAttr('meta[property="og:title"]', 'content', route.title);
     setAttr('meta[property="og:description"]', 'content', route.description);
+    setAttr('meta[name="twitter:title"]', 'content', route.title);
+    setAttr('meta[name="twitter:description"]', 'content', route.description);
     setAttr('meta[name="robots"]', 'content', route.noindex ? 'noindex, follow' : 'index, follow, max-image-preview:large');
     if (loc.hash) {
       requestAnimationFrame(() => {
@@ -178,6 +183,7 @@ export default function App({ initialPath = '/' }: { initialPath?: string }) {
     case 'home': content = homeContent; break;
     case 'maternity': content = <MaternityLanding crumbs={route.crumbs} reason={contactReason} onReasonChange={onReasonChange} />; break;
     case 'service': content = <MaternityServicePage service={matServiceBySlug(route.slug!)!} crumbs={route.crumbs} reason={contactReason} onReasonChange={onReasonChange} />; break;
+    case 'seo': content = <SeoPage page={seoPageBySlug(route.slug!)!} crumbs={route.crumbs} reason={contactReason} onReasonChange={onReasonChange} />; break;
     case 'workshops': content = <WorkshopsPage crumbs={route.crumbs} reason={contactReason} onReasonChange={onReasonChange} />; break;
     case 'institutional': content = <InstitutionalPage crumbs={route.crumbs} reason={contactReason} onReasonChange={onReasonChange} />; break;
     case 'resources': content = <ResourcesPage crumbs={route.crumbs} />; break;

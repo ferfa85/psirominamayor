@@ -10,6 +10,13 @@ import {
 } from 'lucide-react';
 import { SERVICES, PHONE_NUMBER_RAW } from '../data';
 import { ServiceDetail, ServiceType } from '../types';
+import { Link } from '../lib/router';
+
+const PAGE_BY_SERVICE: Partial<Record<ServiceType, string>> = {
+  individual: '/terapia-individual',
+  pareja: '/terapia-de-pareja',
+  familia: '/terapia-familiar',
+};
 
 interface ServicesSectionProps {
   selectedService: ServiceType;
@@ -119,6 +126,16 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
                     {srv.shortDesc}
                   </p>
 
+                  {PAGE_BY_SERVICE[srv.id] && (
+                    <Link
+                      to={PAGE_BY_SERVICE[srv.id]!}
+                      onClick={(e) => e.stopPropagation()}
+                      className="self-start text-xs font-semibold text-[#645787] hover:text-[#3f2a55] hover:underline"
+                    >
+                      Conocer más sobre {srv.title.toLowerCase()}
+                    </Link>
+                  )}
+
                   <div className="pt-2 flex flex-wrap gap-1.5">
                     {srv.tags.map((tag, idx) => (
                       <span
@@ -160,6 +177,14 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
             );
           })}
         </div>
+
+        <p className="mt-10 text-sm text-[#4a454d] text-center">
+          También: <Link to="/terapia-online" className="font-semibold text-[#645787] hover:underline">terapia online</Link>
+          {' · '}
+          <Link to="/psicologa-en-nunez" className="font-semibold text-[#645787] hover:underline">psicóloga en Núñez</Link>
+          {' · '}
+          <Link to="/psicologa-en-vicente-lopez" className="font-semibold text-[#645787] hover:underline">psicóloga en Vicente López</Link>
+        </p>
       </div>
     </section>
   );

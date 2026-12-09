@@ -2,6 +2,7 @@ import React from 'react';
 import { MapPin, Video, Clock, Mail, MessageCircle } from 'lucide-react';
 import { PHONE_NUMBER_RAW, PHONE_NUMBER_DISPLAY } from '../data';
 import { Link } from '../lib/router';
+import { SEO_PAGES } from '../content/seoPages';
 import { MATERNITY_BASE, MATERNITY_SERVICES } from '../content/maternity';
 import { INSTITUTIONAL_PATH } from '../content/institutional';
 import { EmergencyNotice } from './EmergencyNotice';
@@ -67,6 +68,14 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                 >
                   {item.label}
                 </button>
+              ))}
+            </div>
+            <h4 className="text-xs font-bold text-[#3f2a55] uppercase tracking-wider mt-3">
+              Terapia y zonas de atención
+            </h4>
+            <div className="flex flex-col gap-2">
+              {SEO_PAGES.map((s) => (
+                <Link key={s.slug} to={s.path} className="text-xs sm:text-sm text-[#4a454d] hover:text-[#3f2a55]">{s.navLabel}</Link>
               ))}
             </div>
             <h4 className="text-xs font-bold text-[#3f2a55] uppercase tracking-wider mt-3">

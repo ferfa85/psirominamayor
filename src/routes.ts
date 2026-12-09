@@ -2,8 +2,9 @@ import { normalizePath } from './lib/router';
 import { MATERNITY_BASE, MATERNITY_LANDING, MATERNITY_SERVICES } from './content/maternity';
 import { INSTITUTIONAL, INSTITUTIONAL_PATH } from './content/institutional';
 import { PUBLISHED_ARTICLES } from './content/articles';
+import { SEO_PAGES } from './content/seoPages';
 
-export type RouteKind = 'home' | 'maternity' | 'service' | 'workshops' | 'resources' | 'article' | 'institutional' | 'notfound';
+export type RouteKind = 'home' | 'maternity' | 'service' | 'workshops' | 'resources' | 'article' | 'institutional' | 'seo' | 'notfound';
 
 export interface Crumb { name: string; path: string }
 
@@ -29,6 +30,10 @@ export const HOME_META = {
 export const ROUTES: RouteMeta[] = [
   { path: '/', kind: 'home', ...HOME_META, crumbs: [] },
   { path: MATERNITY_BASE, kind: 'maternity', title: MATERNITY_LANDING.metaTitle, description: MATERNITY_LANDING.metaDescription, crumbs: [HOME, MAT] },
+  ...SEO_PAGES.map((p): RouteMeta => ({
+    path: p.path, kind: 'seo', slug: p.slug, title: p.metaTitle, description: p.metaDescription,
+    crumbs: [HOME, { name: p.navLabel, path: p.path }],
+  })),
   ...MATERNITY_SERVICES.map((s): RouteMeta => ({
     path: s.path, kind: 'service', slug: s.slug, title: s.metaTitle, description: s.metaDescription,
     crumbs: [HOME, MAT, { name: s.navLabel, path: s.path }],

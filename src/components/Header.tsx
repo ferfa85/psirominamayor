@@ -38,12 +38,12 @@ export const Header: React.FC<HeaderProps> = ({
 
   return (
     <header className="fixed top-0 left-0 w-full z-40 bg-[#faf8fd]/85 backdrop-blur-xl shadow-[0_1px_12px_rgba(62,46,79,0.05)] border-b border-[#ebe6f5]/60 transition-all">
-      <div className="h-20 w-full px-4 md:px-6 lg:px-10 max-w-7xl mx-auto flex items-center justify-between gap-4">
+      <div className="h-20 w-full px-4 md:px-6 lg:px-10 max-w-7xl 2xl:max-w-screen-2xl mx-auto flex items-center justify-between gap-4">
         {/* Brand Zone */}
         <Link
           to="/"
           onClick={() => setMobileMenuOpen(false)}
-          className="flex items-center gap-2.5 text-left group"
+          className="flex items-center gap-2.5 text-left group shrink-0"
         >
           <img
             alt="Logo Lic. Romina Mayor"
@@ -66,7 +66,7 @@ export const Header: React.FC<HeaderProps> = ({
         <nav className="hidden xl:flex items-center gap-1">
           {navLinks.map((link) => {
             const isActive = link.active;
-            const cls = `px-2 2xl:px-3.5 py-2 text-xs font-semibold rounded-full transition-all whitespace-nowrap ${link.id === 'inicio' ? 'max-2xl:hidden ' : ''}${
+            const cls = `px-2 2xl:px-3.5 py-2 text-xs font-semibold rounded-full transition-all whitespace-nowrap ${link.id === 'inicio' ? 'hidden ' : ''}${
               isActive
                 ? 'bg-[#ebe6f5] text-[#3f2a55] font-bold shadow-xs'
                 : 'text-[#4a454d] hover:text-[#1b1b1f] hover:bg-[#efedf2]'

@@ -4,9 +4,9 @@ import { FAQS } from '../data';
 
 export const faqsByIds = (ids: string[]) => ids.map((id) => FAQS.find((f) => f.id === id)).filter((f): f is NonNullable<typeof f> => !!f);
 
-export const FaqBlock: React.FC<{ ids: string[]; title?: string }> = ({ ids, title = 'Preguntas frecuentes' }) => {
+export const FaqBlock: React.FC<{ ids?: string[]; items?: { question: string; answer: string }[]; title?: string }> = ({ ids = [], items: own, title = 'Preguntas frecuentes' }) => {
   const [open, setOpen] = useState<string | null>(null);
-  const items = faqsByIds(ids);
+  const items = (own ?? faqsByIds(ids)).map((f, i) => ({ id: 'id' in f ? (f as { id: string }).id : `p${i}`, ...f }));
   return (
     <section className="py-16 md:py-20 bg-white" aria-labelledby="faq-title">
       <div className="max-w-3xl mx-auto px-4 md:px-6 lg:px-10">
