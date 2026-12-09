@@ -35,6 +35,8 @@ for (const r of ROUTES) {
   }
 }
 ok(fs.existsSync(path.join(dist, '404.html')), 'Falta 404.html');
+const redirects = fs.readFileSync(path.join(dist, '_redirects'), 'utf8');
+for (const r of ROUTES.filter((x) => x.path !== '/')) ok(redirects.includes(`${r.path}  ${r.path}/index.html  200`), `_redirects sin ${r.path}`);
 const sm = fs.readFileSync(path.join(dist, 'sitemap.xml'), 'utf8');
 for (const r of ROUTES.filter((x) => !x.noindex)) ok(sm.includes(`${r.path === '/' ? '' : r.path}</loc>`), `Sitemap sin ${r.path}`);
 ok(ROUTES.filter((r) => r.kind === 'service').length === 4, 'Deben existir 4 páginas de servicio');

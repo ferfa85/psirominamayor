@@ -155,4 +155,8 @@ const urls = ROUTES.filter((r) => !r.noindex)
   .join('\n');
 fs.writeFileSync(path.join(dist, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`);
 fs.writeFileSync(path.join(dist, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${SITE_URL}/sitemap.xml\n`);
+// Netlify redirige /ruta -> /ruta/ cuando existe la carpeta; canonical y sitemap usan la URL sin barra,
+// así que se sirve /ruta directamente (200) para evitar el 301 y las señales contradictorias.
+const rewrites = ROUTES.filter((r) => r.path !== '/').map((r) => `${r.path}  ${r.path}/index.html  200`).join('\n');
+fs.writeFileSync(path.join(dist, '_redirects'), `${rewrites}\n`);
 console.log(`Prerender OK (${SITE_URL}): ${total} rutas + 404`);
