@@ -41,7 +41,7 @@ ok(ROUTES.filter((r) => r.kind === 'service').length === 4, 'Deben existir 4 pá
 ok(ROUTES.filter((r) => r.kind === 'seo').length === 6, 'Deben existir 6 páginas SEO de servicio y zona');
 ok(FAQS.filter((f) => f.category === 'maternidad').length >= 7, 'Faltan FAQs de maternidad');
 const home = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
-for (const s of ['62.507', 'Un espacio para acompañarte en cada etapa', 'Formación continua', 'En curso']) ok(home.includes(s), `Home sin "${s}"`);
+for (const s of ['62.507', 'Un espacio para acompañarte en cada etapa', 'Formación continua', 'Finalizada', 'Universidad de Belgrano']) ok(home.includes(s), `Home sin "${s}"`);
 ok(!/(mayor\.romina@gmail\.com\?|dataLayer|gtag)/.test(home), 'La home no debe cargar analítica por defecto');
 const idx = fs.readFileSync(path.resolve(import.meta.dirname, '../index.html'), 'utf8');
 ok(idx.includes('name="consentimiento"') && idx.includes('data-netlify="true"'), 'Form estático de Netlify desactualizado');

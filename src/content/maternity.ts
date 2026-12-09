@@ -112,7 +112,7 @@ export const MATERNITY_LANDING = {
     'Psicóloga graduada de la UBA.',
     'Enfoque sistémico relacional.',
     'Más de diez años de experiencia clínica.',
-    'Formación en psicología del inicio de la vida en curso.',
+    'Diplomatura en Psicología del Inicio de la Vida (Universidad de Belgrano).',
     'Experiencia en atención individual, de parejas y familias.',
   ],
   modalities: [

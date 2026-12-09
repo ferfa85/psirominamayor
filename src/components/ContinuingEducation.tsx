@@ -9,6 +9,7 @@ export const ContinuingEducation: React.FC = () => (
     </h3>
     {CONTINUING_EDUCATION.map((f) => (
       <div key={f.id} className="flex flex-col gap-2">
+        {f.logo && <img src={f.logo} alt={`Logo de ${f.institution.split(' · ')[0]}`} width={64} height={52} loading="lazy" decoding="async" className="h-[52px] w-16 object-contain mix-blend-multiply" />}
         <div className="flex flex-wrap items-center gap-2">
           <span className="px-2.5 py-0.5 rounded-full bg-[#ebe6f5] text-[#3f2a55] text-[11px] font-bold">{FORMATION_STATUS_LABEL[f.status]}</span>
           <span className="text-xs text-[#4a454d]">{f.institution}</span>

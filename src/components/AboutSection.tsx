@@ -44,7 +44,11 @@ export const AboutSection: React.FC = () => {
               <img
                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                 alt="Lic. Romina Natalia Mayor en sesión de atención psicoterapéutica"
-                src="/img/consultorio-psicoterapia-sistemica.jpg"
+                src="/img/consultorio-psicoterapia-sistemica-800.jpg"
+                width={800}
+                height={600}
+                loading="lazy"
+                decoding="async"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-[#3E2E4F]/80 via-transparent to-transparent flex items-end p-4">
                 <span className="text-white text-xs font-medium flex items-center gap-1.5">

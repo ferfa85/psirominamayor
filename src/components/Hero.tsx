@@ -7,7 +7,8 @@ import {
   Calendar,
   Receipt,
   CheckCircle2,
-  CalendarDays
+  CalendarDays,
+  MessagesSquare
 } from 'lucide-react';
 import { ServiceType } from '../types';
 import { waUrl } from '../lib/contact';
@@ -67,7 +68,7 @@ export const Hero: React.FC<HeroProps> = ({
             <div className="bg-white/95 backdrop-blur-md p-4 sm:p-5 rounded-2xl shadow-[0_8px_30px_rgba(62,46,79,0.06)] border border-[#ebe6f5] flex flex-col gap-3">
               <div className="flex items-center justify-between">
                 <span className="text-xs uppercase tracking-wider text-[#645787] font-semibold flex items-center gap-1.5">
-                  <span className="material-symbols-outlined text-base">forum</span>
+                  <MessagesSquare className="w-4 h-4" aria-hidden="true" />
                   ¿En qué podemos acompañarte hoy?
                 </span>
                 <span className="text-[11px] text-[#4a454d] hidden sm:inline">Selección directa</span>
@@ -148,7 +149,10 @@ export const Hero: React.FC<HeroProps> = ({
                 <div className="w-full flex flex-col items-center">
                   <div className="w-full max-w-[340px] p-2.5 rounded-2xl bg-gradient-to-b from-[#f8f5fd] to-white border border-[#ebe6f5] shadow-xs flex items-center justify-center">
                     <img
-                      src="/img/del-enredo-a-la-calma.png"
+                      src="/img/del-enredo-a-la-calma-720.png"
+                      width={720}
+                      height={315}
+                      decoding="async"
                       alt="Del enredo y la angustia a la serenidad y claridad - Transformación en terapia sistémica"
                       className="w-full h-auto object-contain max-h-24 sm:max-h-28"
                     />
@@ -164,7 +168,10 @@ export const Hero: React.FC<HeroProps> = ({
                     <img
                       className="w-full h-full object-cover object-top"
                       alt="Lic. Romina Natalia Mayor, Psicóloga Clínica UBA"
-                      src="/img/romina-mayor-psicologa.jpg"
+                      src="/img/romina-mayor-psicologa-192.jpg"
+                      width={96}
+                      height={96}
+                      decoding="async"
                     />
                   </div>
                   <span className="absolute bottom-0 right-0 w-6 h-6 rounded-full bg-white flex items-center justify-center text-[#C29B38] shadow-xs">

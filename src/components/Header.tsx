@@ -48,7 +48,7 @@ export const Header: React.FC<HeaderProps> = ({
           <img
             alt="Logo Lic. Romina Mayor"
             className="h-9 w-9 object-contain transition-transform group-hover:scale-105 max-[359px]:hidden"
-            src="/logo.png"
+            src="/logo-72.png"
             width={36}
             height={36}
           />
@@ -97,7 +97,10 @@ export const Header: React.FC<HeaderProps> = ({
           <img
             alt="Lic. Romina Natalia Mayor"
             className="hidden sm:block xl:hidden 2xl:block w-8 h-8 rounded-full object-cover object-top shadow-sm ring-1 ring-[#ebe6f5] shrink-0"
-            src="/img/romina-mayor-psicologa.jpg"
+            src="/img/romina-mayor-psicologa-192.jpg"
+            width={32}
+            height={32}
+            decoding="async"
           />
 
           {/* Mobile menu button */}

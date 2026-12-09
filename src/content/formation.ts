@@ -13,6 +13,7 @@ export interface Formation {
   institution: string;
   status: FormationStatus;
   url: string;
+  logo?: string;
   axes: string[];
 }
 
@@ -21,8 +22,9 @@ export const CONTINUING_EDUCATION: Formation[] = [
     id: 'inicio-de-la-vida',
     title: 'Diplomatura en Psicología del Inicio de la Vida: Reproducción, Perinatal, Desarrollo, Infancia y Crianza',
     institution: 'Universidad de Belgrano · BA Educación Ejecutiva',
-    // REVISAR (Romina): confirmar estado. Cambiar a 'finalizada' / 'acreditada' recién con la acreditación en mano.
-    status: 'en-curso',
+    // Romina confirmó (2026-12) que egresó. Pasar a 'acreditada' solo con la acreditación en mano.
+    status: 'finalizada',
+    logo: '/img/universidad-de-belgrano.png',
     url: 'https://ub.edu.ar/sites/default/files/psicologia_inicio_vida_final.pdf',
     axes: ['Reproducción', 'Perinatal', 'Maternidad y paternidad', 'Desarrollo', 'Infancia', 'Crianza'],
   },

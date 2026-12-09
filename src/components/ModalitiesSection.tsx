@@ -43,7 +43,11 @@ export const ModalitiesSection: React.FC = () => {
             {/* Real In-person consultation photo */}
             <div className="relative h-52 sm:h-56 w-full overflow-hidden bg-[#ebe6f5]">
               <img
-                src="/img/consultorio-psicoterapia-sistemica.jpg"
+                src="/img/consultorio-psicoterapia-sistemica-800.jpg"
+                width={800}
+                height={600}
+                loading="lazy"
+                decoding="async"
                 alt="Atención presencial en consultorio con Lic. Romina Natalia Mayor"
                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
               />
@@ -143,7 +147,11 @@ export const ModalitiesSection: React.FC = () => {
             {/* Real Virtual Consultation photo */}
             <div className="relative h-52 sm:h-56 w-full overflow-hidden bg-[#ebe6f5]">
               <img
-                src="/img/terapia-online-psicologa.jpg"
+                src="/img/terapia-online-psicologa-800.jpg"
+                width={800}
+                height={600}
+                loading="lazy"
+                decoding="async"
                 alt="Sesiones virtuales de psicoterapia online con Lic. Romina Natalia Mayor"
                 className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500"
               />

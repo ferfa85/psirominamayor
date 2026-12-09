@@ -22,9 +22,11 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
               <img
                 alt="Logo Lic. Romina Mayor"
                 className="h-8 w-8 object-contain"
-                src="/logo.png"
-                width={36}
-                height={36}
+                src="/logo-72.png"
+                width={32}
+                height={32}
+                loading="lazy"
+                decoding="async"
               />
               <span className="font-serif text-lg text-[#3f2a55] font-bold">
                 Lic. Romina Mayor
